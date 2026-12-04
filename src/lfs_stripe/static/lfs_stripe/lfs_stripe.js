@@ -140,7 +140,7 @@ class StripeCheckoutHandler {
             this.hideSpinner();
             this.displayError(
                 body.errors
-                    ? Object.values(body.errors).flatMap((messages) => [].concat(messages)).join(' ')
+                    ? Object.values(body.errors).flat().join(' ')
                     : 'Die Zahlung konnte nicht gestartet werden. Bitte versuchen Sie es erneut.'
             );
             return null;

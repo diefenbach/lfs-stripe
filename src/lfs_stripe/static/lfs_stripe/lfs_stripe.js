@@ -81,24 +81,6 @@ class StripeCheckoutHandler {
         // Show spinner and disable button
         this.showSpinner();
 
-        const valid_customer = document.querySelector('#id_valid_customer')
-        if (!valid_customer.checked) {
-            // Hide spinner and enable button
-            this.hideSpinner();
-            
-            // Display error message for unchecked terms
-            const errorElement = document.createElement('div');
-            errorElement.className = 'age-error text-danger mb-2';
-            errorElement.textContent = 'Bitte bestätigen sie dieses Feld.';
-            
-            // Insert the error message before the checkbox
-            const existingError = valid_customer.parentElement.querySelector('.age-error');
-            if (!existingError) {
-                valid_customer.parentElement.insertBefore(errorElement, valid_customer);
-            }
-            return;
-        }
-
         // Get form data to send to the backend
         const formData = new FormData(this.creditCardForm);
     
@@ -151,11 +133,17 @@ class StripeCheckoutHandler {
             if (response.ok) {
                 const {clientSecret} = await response.json();
                 return clientSecret;
-            } else {
-                const error = await response.json();
-                console.error('Payment Intent creation failed:', error);
-                return null;
             }
+            // The server checks the checkout form first (e.g. the terms) and answers 422 with the errors per field.
+            const body = await response.json().catch(() => ({}));
+            console.error('Payment Intent creation failed:', body);
+            this.hideSpinner();
+            this.displayError(
+                body.errors
+                    ? Object.values(body.errors).flat().join(' ')
+                    : 'Die Zahlung konnte nicht gestartet werden. Bitte versuchen Sie es erneut.'
+            );
+            return null;
         } catch (error) {
             console.error('Error creating payment intent:', error);
             throw error;

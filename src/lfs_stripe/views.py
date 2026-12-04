@@ -9,6 +9,9 @@ import stripe
 
 from lfs.cart.models import Cart
 from lfs.cart.utils import get_cart
+from lfs.checkout.settings import ONE_PAGE_CHECKOUT_FORM
+from lfs.checkout.views import terms_confirmed
+from lfs.core.utils import import_symbol
 from lfs.core.signals import order_paid, order_submitted
 from lfs.order.settings import PAID
 from lfs.order.utils import add_order
@@ -34,10 +37,20 @@ def config(request: HttpRequest) -> JsonResponse:
 
 
 def create_payment_intent(request: HttpRequest) -> HttpResponse:
-    """Create a PaymentIntent for the cart's total at Stripe and return its client secret to the checkout script."""
+    """Create a PaymentIntent for the cart's total at Stripe and return its client secret to the checkout script.
+
+    First checks the posted check and pay form as ``check_and_pay`` does: the shop's checkout form
+    (``LFS_ONE_PAGE_CHECKOUT_FORM``) and the confirmation of the terms. A refused form gets status 422 with the errors
+    per field and no PaymentIntent, so the card cannot be charged.
+    """
     cart = get_cart(request)
     if cart is None:
         return HttpResponseRedirect(reverse("lfs_cart"))
+
+    checkout_form = import_symbol(ONE_PAGE_CHECKOUT_FORM)(request.POST)
+    form_valid = checkout_form.is_valid()
+    if not (terms_confirmed(request, checkout_form) and form_valid):
+        return JsonResponse({"errors": checkout_form.errors}, status=422)
 
     stripe.api_key = settings.STRIPE_SECRET_KEY
     try:

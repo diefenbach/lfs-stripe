@@ -51,8 +51,10 @@ This package provides Stripe payment integration for LFS e-commerce platform. It
 The URLs must be included under `stripe/`, because the checkout script calls these paths.
 
 1. The checkout script fetches the publishable key from `/stripe/config/` and starts Stripe Elements.
-2. On payment it calls `/stripe/create-payment-intent/`. The server creates a PaymentIntent for the cart total with
-   the secret key and returns its client secret.
+2. On payment it calls `/stripe/create-payment-intent/` with the check and pay form. The server first checks the form
+   as LFS's check and pay does (the shop's `LFS_ONE_PAGE_CHECKOUT_FORM` and, if the shop asks for it, the confirmation
+   of the terms) and answers 422 with the errors per field if it is not valid. Otherwise it creates a PaymentIntent for
+   the cart total with the secret key and returns its client secret.
 3. The browser confirms the payment with Stripe (`confirmCardPayment`) using the client secret.
 4. On success it calls `/stripe/create-order/` with the PaymentIntent's id. The server retrieves the PaymentIntent
    from Stripe and creates the paid order only if it succeeded for the cart's total and was made for this cart;

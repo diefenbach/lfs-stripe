@@ -1,0 +1,15 @@
+HISTORY
+=======
+
+1.1.0 (2026-12-04)
+==================
+
+Changed
+
+* ``create-payment-intent`` checks the checkout form (``LFS_ONE_PAGE_CHECKOUT_FORM``) and the terms on the server
+  before it creates the PaymentIntent, as check and pay does, and answers 422 with the errors per field. The script
+  shows them under the card fields. A shop's own checkout form (e.g. a required checkbox) is now checked by the server.
+
+Removed
+
+* The script's own check of a ``valid_customer`` checkbox; the server's form check covers it.

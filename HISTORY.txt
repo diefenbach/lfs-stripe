@@ -1,6 +1,17 @@
 HISTORY
 =======
 
+Unreleased
+==========
+
+Changed
+
+* ``create-payment-intent`` refreshes the reservation of the cart's voucher (django-lfs's ``reserve_voucher``) before
+  it creates the PaymentIntent, as check and pay does for other payment methods. When another customer took the
+  voucher meanwhile, Stripe is not asked; the voucher is removed and the script reloads check and pay, which shows the
+  order without it and the message "The voucher has been used up meanwhile, please check your order."
+* Requires django-lfs 1.7.1.
+
 1.1.0 (2026-12-04)
 ==================
 

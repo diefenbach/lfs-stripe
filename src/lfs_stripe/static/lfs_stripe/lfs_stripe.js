@@ -137,6 +137,11 @@ class StripeCheckoutHandler {
             // The server checks the checkout form first (e.g. the terms) and answers 422 with the errors per field.
             const body = await response.json().catch(() => ({}));
             console.error('Payment Intent creation failed:', body);
+            // The voucher was used up meanwhile: check and pay shows the order without it and the server's message.
+            if (body.reload) {
+                window.location.reload();
+                return null;
+            }
             this.hideSpinner();
             this.displayError(
                 body.errors

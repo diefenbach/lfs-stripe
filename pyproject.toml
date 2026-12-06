@@ -1,6 +1,6 @@
 [project]
 name = "lfs-stripe"
-version = "1.1.0"
+version = "1.1.1"
 description = "Stripe payments for LFS"
 readme = "README.md"
 license = "BSD-3-Clause"
@@ -15,7 +15,7 @@ classifiers = [
     "Programming Language :: Python :: 3",
 ]
 dependencies = [
-    "django-lfs>=1.0,<2",
+    "django-lfs>=1.7.1,<2",
     "stripe>=15.6,<16",
 ]
 

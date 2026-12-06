@@ -3,8 +3,10 @@
 import logging
 
 from django.conf import settings
+from django.contrib import messages
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.urls import reverse
+from django.utils.translation import gettext as _
 import stripe
 
 from lfs.cart.models import Cart
@@ -15,6 +17,7 @@ from lfs.core.utils import import_symbol
 from lfs.core.signals import order_paid, order_submitted
 from lfs.order.settings import PAID
 from lfs.order.utils import add_order
+from lfs.voucher.utils import reserve_voucher
 
 logger = logging.getLogger("lfs.stripe")
 
@@ -42,6 +45,11 @@ def create_payment_intent(request: HttpRequest) -> HttpResponse:
     First checks the posted check and pay form as ``check_and_pay`` does: the shop's checkout form
     (``LFS_ONE_PAGE_CHECKOUT_FORM``) and the confirmation of the terms. A refused form gets status 422 with the errors
     per field and no PaymentIntent, so the card cannot be charged.
+
+    Then refreshes the reservation of the cart's voucher (``reserve_voucher``), as django-lfs's ``process_payment``
+    does for the payment methods it starts. When another cart took the voucher meanwhile, the voucher is removed from
+    the session, a warning is added to the messages, and the answer is status 409 with ``reload``, so the script
+    reloads check and pay, which shows the order without the voucher. The reservation is never released here.
     """
     cart = get_cart(request)
     if cart is None:
@@ -51,6 +59,10 @@ def create_payment_intent(request: HttpRequest) -> HttpResponse:
     form_valid = checkout_form.is_valid()
     if not (terms_confirmed(request, checkout_form) and form_valid):
         return JsonResponse({"errors": checkout_form.errors}, status=422)
+
+    if not reserve_voucher(request):
+        messages.warning(request, _("The voucher has been used up meanwhile, please check your order."))
+        return JsonResponse({"reload": True}, status=409)
 
     stripe.api_key = settings.STRIPE_SECRET_KEY
     try:

@@ -1,6 +1,14 @@
 HISTORY
 =======
 
+Unreleased
+==========
+
+Changed
+
+* The tests compare prices as ``Decimal``, so they pass with django-lfs 1.x (float prices) and 2.0 (``Decimal``
+  prices). No change to the package itself.
+
 1.1.1 (2026-12-06)
 ==================
 

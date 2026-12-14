@@ -3,6 +3,8 @@
 Stripe is the boundary: ``stripe.PaymentIntent.retrieve`` is replaced by what Stripe would answer.
 """
 
+from decimal import Decimal
+
 import pytest
 import stripe
 from django.core import mail
@@ -47,7 +49,7 @@ def test_paid_intent_of_the_cart_creates_a_paid_order(cart_client, mocker):
     assert response.status_code == 200
     order = Order.objects.get()
     assert order.state == PAID
-    assert order.price == pytest.approx(37.88)
+    assert Decimal(str(order.price)) == Decimal("37.88")  # a float in django-lfs 1.x, a Decimal from 2.0 on
 
 
 @override_settings(STRIPE_SHOP_NAME=SHOP, STRIPE_SECRET_KEY="sk_test")
